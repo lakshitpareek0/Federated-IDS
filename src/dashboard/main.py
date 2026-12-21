@@ -15,6 +15,9 @@ from sqlalchemy.orm import selectinload
 import uuid
 import json
 import asyncio
+import logging
+import numpy as np
+import pandas as pd
 import os
 
 from src.dashboard.db.session import db_manager, get_db, init_database, close_database
@@ -41,8 +44,10 @@ from src.dashboard.schemas import (
     CompatibleModelResponse
 )
 
+from src.dashboard.security import DashboardAccess, csv_cell, parse_mapping, registered_path, sample_path as resolve_sample, save_upload
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-MOCK_DIR = PROJECT_ROOT / "data" / "mock" / "inference"
+logger = logging.getLogger(__name__)
 
 
 # WebSocket connection manager
@@ -235,8 +240,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-cors_origins_env = os.getenv("CORS_ORIGINS", "*").strip()
-cors_origins = ["*"] if cors_origins_env == "*" else [o.strip() for o in cors_origins_env.split(",") if o.strip()]
+local_origins = ",".join(f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (3000, 18003, 8000, 10000))
+cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", local_origins).split(",") if o.strip()]
+if "*" in cors_origins:
+    raise ValueError("Specify explicit CORS_ORIGINS")
 
 app.add_middleware(
     CORSMiddleware,
@@ -248,12 +255,13 @@ app.add_middleware(
 )
 
 
+app.add_middleware(DashboardAccess, origins=cors_origins)
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     return JSONResponse(
         status_code=500,
-        content={"detail": str(exc)},
-        headers={"Access-Control-Allow-Origin": "*"},
+        content={"detail": "Internal server error"},
     )
 
 
@@ -418,6 +426,9 @@ async def delete_organisation(org_id: uuid.UUID, db: AsyncSession = Depends(get_
 # Dataset endpoints
 @app.post("/api/datasets", response_model=DatasetResponse, status_code=201)
 async def create_dataset(dataset: DatasetCreate, db: AsyncSession = Depends(get_db)):
+    path = registered_path(dataset.file_path)
+    dataset.file_path = str(path)
+    dataset.file_size = path.stat().st_size
     db_dataset = Dataset(**dataset.model_dump())
     db.add(db_dataset)
     await db.commit()
@@ -526,7 +537,7 @@ async def validate_dataset(dataset_id: uuid.UUID, db: AsyncSession = Depends(get
     except Exception as exc:
         dataset.status = DatasetStatus.INVALID
         await db.commit()
-        raise HTTPException(status_code=400, detail=f"Dataset validation failed: {exc}")
+        raise HTTPException(status_code=400, detail="Dataset validation failed")
 
 
 @app.patch("/api/datasets/{dataset_id}", response_model=DatasetResponse)
@@ -733,10 +744,10 @@ async def start_experiment(exp_id: uuid.UUID, db: AsyncSession = Depends(get_db)
         await db.refresh(exp)
         await manager.broadcast({
             "type": "experiment_failed",
-            "data": {"experiment_id": str(exp.id), "error": str(exc)},
+            "data": {"experiment_id": str(exp.id), "error": "Training failed"},
             "timestamp": datetime.utcnow().isoformat(),
         })
-        raise HTTPException(status_code=500, detail=f"Experiment training failed: {exc}")
+        raise HTTPException(status_code=500, detail="Experiment training failed")
 
 
 @app.post("/api/experiments/{exp_id}/pause", response_model=ExperimentResponse)
@@ -803,6 +814,7 @@ async def stop_experiment(exp_id: uuid.UUID, db: AsyncSession = Depends(get_db))
 # Global Model endpoints
 @app.post("/api/models", response_model=GlobalModelResponse, status_code=201)
 async def create_global_model(model: GlobalModelCreate, db: AsyncSession = Depends(get_db)):
+    registered_path(model.checkpoint_path, model=True)
     db_model = GlobalModel(**model.model_dump())
     db.add(db_model)
     await db.commit()
@@ -999,14 +1011,14 @@ async def upload_csv_and_run_inference(
     model_id: Optional[uuid.UUID] = Form(None),
     organisation_id: Optional[uuid.UUID] = Form(None),
     name: str = Form(...),
-    threshold: float = Form(0.5),
-    batch_size: int = Form(256),
+    threshold: float = Form(0.5, ge=0, le=1),
+    batch_size: int = Form(256, ge=1, le=4096),
     detection_mode: Optional[str] = Form(None),
     manual_overrides: Optional[str] = Form(None),
     db: AsyncSession = Depends(get_db),
 ):
     """Upload a dataset file and run adaptive inference directly."""
-    overrides_dict = json.loads(manual_overrides) if manual_overrides else None
+    overrides_dict = parse_mapping(manual_overrides) if manual_overrides else None
     return await _run_inference_from_path(
         model_id=model_id,
         name=name,
@@ -1028,23 +1040,17 @@ async def upload_sample_and_run_inference(
     model_id: Optional[uuid.UUID] = Form(None),
     organisation_id: Optional[uuid.UUID] = Form(None),
     name: str = Form(...),
-    threshold: float = Form(0.5),
-    batch_size: int = Form(256),
+    threshold: float = Form(0.5, ge=0, le=1),
+    batch_size: int = Form(256, ge=1, le=4096),
     sample_file: str = Form(...),
     detection_mode: Optional[str] = Form(None),
     manual_overrides: Optional[str] = Form(None),
     db: AsyncSession = Depends(get_db),
 ):
     """Use pre-generated sample data and run adaptive inference directly."""
-    mock_dir = MOCK_DIR
-    temp_path = mock_dir / sample_file
-    if not temp_path.exists():
-        # Also allow root-level sample CSVs (mock_cic_ids.csv, test_cic_ids.csv, test_inference.csv)
-        alt_path = PROJECT_ROOT / sample_file
-        if not alt_path.exists():
-            raise HTTPException(status_code=404, detail=f"Sample file not found: {sample_file}")
+    resolve_sample(sample_file)
 
-    overrides_dict = json.loads(manual_overrides) if manual_overrides else None
+    overrides_dict = parse_mapping(manual_overrides) if manual_overrides else None
     return await _run_inference_from_path(
         model_id=model_id,
         name=name,
@@ -1066,9 +1072,9 @@ async def run_inference_on_dataset(
     model_id: Optional[uuid.UUID] = Form(None),
     organisation_id: Optional[uuid.UUID] = Form(None),
     name: str = Form(...),
-    threshold: float = Form(0.5),
-    batch_size: int = Form(256),
-    max_rows: int = Form(2000),
+    threshold: float = Form(0.5, ge=0, le=1),
+    batch_size: int = Form(256, ge=1, le=4096),
+    max_rows: int = Form(2000, ge=1, le=25000),
     detection_mode: Optional[str] = Form(None),
     manual_overrides: Optional[str] = Form(None),
     db: AsyncSession = Depends(get_db),
@@ -1095,7 +1101,7 @@ async def run_inference_on_dataset(
             if first_org:
                 organisation_id = first_org.id
 
-    overrides_dict = json.loads(manual_overrides) if manual_overrides else _get_dataset_overrides(dataset)
+    overrides_dict = parse_mapping(manual_overrides) if manual_overrides else _get_dataset_overrides(dataset)
 
     from src.dashboard.schemas import InferenceConfig
     db_job = InferenceJob(
@@ -1151,7 +1157,7 @@ async def run_inference_on_dataset(
             dataset=DatasetResponse.model_validate(db_dataset, from_attributes=True),
         )
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Inference failed: {e}")
+        raise HTTPException(status_code=400, detail="Inference failed")
 
 
 @app.post("/api/inference", response_model=InferenceJobResponse, status_code=201)
@@ -1271,6 +1277,7 @@ async def start_inference_job(job_id: uuid.UUID, db: AsyncSession = Depends(get_
 
     # Run inference in background
     async def _run_inference_bg(jid: uuid.UUID):
+        from src.dashboard.services.inference_runner import InferenceRunner
         async with db_manager.session_factory() as bg_db:
             runner = InferenceRunner()
             try:
@@ -1431,38 +1438,18 @@ async def _run_inference_from_path(
         if first_org:
             organisation_id = first_org.id
 
-    from src.inference.ingestion import UniversalIngestionEngine
-
     if is_sample:
-        mock_dir = MOCK_DIR
-        temp_path = mock_dir / sample_filename
-        if not temp_path.exists():
-            temp_path = PROJECT_ROOT / sample_filename
-        content = temp_path.read_bytes()
+        temp_path = resolve_sample(sample_filename)
         original_filename = sample_filename
     else:
-        suffix = Path(file.filename or "").suffix.lower()
-        if suffix not in UniversalIngestionEngine.SUPPORTED_EXTENSIONS:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Unsupported file extension '{suffix}'. Supported: {sorted(UniversalIngestionEngine.SUPPORTED_EXTENSIONS)}",
-            )
-        upload_dir = PROJECT_ROOT / "artifacts" / "uploaded_datasets"
-        upload_dir.mkdir(parents=True, exist_ok=True)
-        temp_path = upload_dir / f"inference_{uuid.uuid4()}_{file.filename}"
-        try:
-            content = await file.read()
-            with open(temp_path, 'wb') as f:
-                f.write(content)
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Failed to save uploaded file: {e}")
+        temp_path = await save_upload(file)
         original_filename = file.filename
 
     temp_dataset = Dataset(
         name=f"{'Sample' if is_sample else 'Uploaded'}: {original_filename}",
         filename=original_filename,
         file_path=str(temp_path),
-        file_size=len(content),
+        file_size=temp_path.stat().st_size,
         status=DatasetStatus.READY,
         uploaded_by="sample_data" if is_sample else "dataset_upload",
         assigned_org_id=organisation_id,
@@ -1527,7 +1514,7 @@ async def _run_inference_from_path(
     except Exception as e:
         if not is_sample and os.path.exists(temp_path):
             os.remove(temp_path)
-        raise HTTPException(status_code=400, detail=f"Inference failed: {e}")
+        raise HTTPException(status_code=400, detail="Inference failed")
 
 
 # Dataset Analysis & Universal Intelligence endpoints
@@ -1612,24 +1599,7 @@ async def analyze_csv_dataset(
     db: AsyncSession = Depends(get_db),
 ):
     """Upload a network dataset file (CSV, TSV, JSON, JSONL, Parquet) and profile its schema."""
-    from src.inference.ingestion import UniversalIngestionEngine
-    suffix = Path(file.filename or "").suffix.lower()
-    if suffix not in UniversalIngestionEngine.SUPPORTED_EXTENSIONS:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Unsupported file format '{suffix}'. Supported: {sorted(UniversalIngestionEngine.SUPPORTED_EXTENSIONS)}",
-        )
-
-    upload_dir = PROJECT_ROOT / "artifacts" / "uploaded_datasets"
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    temp_path = upload_dir / f"analyze_{uuid.uuid4()}_{file.filename}"
-
-    try:
-        content = await file.read()
-        with open(temp_path, 'wb') as f:
-            f.write(content)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to save uploaded file: {e}")
+    temp_path = await save_upload(file)
 
     try:
         return await _analyze_dataset_file(temp_path, file.filename or temp_path.name, "csv_analysis", db)
@@ -1640,7 +1610,7 @@ async def analyze_csv_dataset(
     except Exception as e:
         if os.path.exists(temp_path):
             os.remove(temp_path)
-        raise HTTPException(status_code=400, detail=f"Analysis failed: {e}")
+        raise HTTPException(status_code=400, detail="Analysis failed")
 
 
 @app.post("/api/inference/analyze-sample", response_model=DatasetAnalysisResponse)
@@ -1649,20 +1619,14 @@ async def analyze_sample_dataset(
     db: AsyncSession = Depends(get_db),
 ):
     """Analyze a pre-generated sample dataset for inference."""
-    sample_path = MOCK_DIR / sample_file
-    if not sample_path.exists():
-        alt_path = PROJECT_ROOT / sample_file
-        if alt_path.exists():
-            sample_path = alt_path
-        else:
-            raise HTTPException(status_code=404, detail=f"Sample file not found: {sample_file}")
+    sample_path = resolve_sample(sample_file)
 
     try:
         return await _analyze_dataset_file(sample_path, sample_file, "sample_data", db)
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Analysis failed: {e}")
+        raise HTTPException(status_code=400, detail="Analysis failed")
 
 
 @app.get("/api/inference/profile/{dataset_id}")
@@ -1755,7 +1719,7 @@ async def preview_dataset(
         )
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Preview failed: {e}")
+        raise HTTPException(status_code=500, detail="Preview failed")
 
 
 @app.get("/api/inference/validate/{dataset_id}", response_model=ValidationReportResponse)
@@ -1797,7 +1761,7 @@ async def validate_dataset_for_inference(
         )
         return ValidationReportResponse(**val_report)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Validation failed: {e}")
+        raise HTTPException(status_code=500, detail="Validation failed")
 
 
 @app.get("/api/inference/feature-mapping/{dataset_id}")
@@ -1965,7 +1929,7 @@ async def preprocess_dataset(
         }
 
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Preprocessing failed: {e}")
+        raise HTTPException(status_code=400, detail="Preprocessing failed")
 
 
 # Detection History endpoints
@@ -2246,7 +2210,7 @@ async def export_inference_results_csv(
     if include_features:
         feature_names = job.dataset.feature_names if job.dataset and job.dataset.feature_names else []
         headers.extend(feature_names)
-    writer.writerow(headers)
+    writer.writerow(map(csv_cell, headers))
 
     for det in detections:
         unpacked = _unpack_detection_record(det)
@@ -2276,10 +2240,10 @@ async def export_inference_results_csv(
             feature_names = job.dataset.feature_names if job.dataset and job.dataset.feature_names else []
             for fname in feature_names:
                 row.append(raw_f.get(fname, ''))
-        writer.writerow(row)
+        writer.writerow(map(csv_cell, row))
 
     output.seek(0)
-    filename = f"inference_results_{job.name}_{job_id}_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.csv"
+    filename = f"inference_results_{job_id}_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.csv"
     return StreamingResponse(
         io.BytesIO(output.getvalue().encode()),
         media_type="text/csv",
@@ -2322,4 +2286,4 @@ async def websocket_general(websocket: WebSocket):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="127.0.0.1", port=8000)

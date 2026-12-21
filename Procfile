@@ -1,1 +1,1 @@
-web: uvicorn src.dashboard.main:app --host 0.0.0.0 --port ${PORT:-8000}
+web: uvicorn src.dashboard.main:app --no-proxy-headers --host 0.0.0.0 --port ${PORT:-8000}

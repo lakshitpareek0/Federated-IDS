@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
+import os
 import torch
 import torch.nn as nn
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
@@ -363,12 +364,9 @@ class ExperimentTrainerService:
                 pass
 
         if file_path is None and sample_file:
-            cand = PROJECT_ROOT / "data" / "mock" / "inference" / sample_file
-            if not cand.exists():
-                cand = PROJECT_ROOT / sample_file
-            if cand.exists():
-                file_path = cand
-                dataset_name = sample_file
+            from src.dashboard.security import sample_path
+            file_path = sample_path(sample_file)
+            dataset_name = sample_file
 
         if file_path is None:
             # Default to Kaggle Cybersecurity Intrusion or labeled CIC-IDS2017
@@ -749,18 +747,18 @@ class ExperimentTrainerService:
         candidates: List[Path] = []
         if preferred_checkpoint_path:
             p = PROJECT_ROOT / preferred_checkpoint_path
-            if p.exists() and "custom_trained" in str(p):
+            if p.resolve().parent == CUSTOM_MODELS_DIR and p.suffix == ".pth" and p.is_file():
                 candidates.append(p)
 
         if CUSTOM_MODELS_DIR.exists():
             for p in sorted(CUSTOM_MODELS_DIR.glob("*.pth"), key=lambda x: x.stat().st_mtime, reverse=True):
-                if p not in candidates:
+                if not p.is_symlink() and p not in candidates:
                     candidates.append(p)
 
         best_match: Optional[Tuple[Path, Dict[str, Any], float]] = None
         for ckpt_p in candidates:
             try:
-                payload = torch.load(ckpt_p, map_location="cpu", weights_only=False)
+                payload = torch.load(ckpt_p, map_location="cpu", weights_only=True)
                 if not isinstance(payload, dict) or "schema_bundle" not in payload:
                     continue
                 schema_bundle = payload["schema_bundle"]

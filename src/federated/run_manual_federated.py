@@ -202,10 +202,18 @@ def set_model_parameters(model, parameters):
 
 def average_parameters(parameters_list, weights=None):
     """Average parameters across clients (FedAvg)."""
+    if not parameters_list or not parameters_list[0]:
+        raise ValueError("Expected at least one client update")
+    reference = [np.shape(layer) for layer in parameters_list[0]]
+    if any([np.shape(layer) for layer in update] != reference for update in parameters_list):
+        raise ValueError("Client layers must have matching shapes")
     if weights is None:
         weights = [1.0] * len(parameters_list)
 
     weights = np.array(weights, dtype=np.float32)
+    if (weights.shape != (len(parameters_list),) or not np.isfinite(weights).all()
+            or (weights < 0).any() or not np.isfinite(weights.sum()) or weights.sum() <= 0):
+        raise ValueError("Expected nonnegative finite client weights with a positive total")
     weights = weights / weights.sum()
 
     avg_params = []

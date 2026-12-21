@@ -1,0 +1,11 @@
+{
+  "models/centralized_mlp.pth": "03860e499ff2af8184cc767b2cdd79c34b154a98cf668a0cba0daa2ed0e088bd",
+  "models/centralized_mlp_improved.pth": "dbb51321eec1c1a5dd9a21a28575a1a3268c26cd6d05ba6ee94222bc57f654e8",
+  "models/federated_mlp_manual.pth": "5f8bda723e1f75aed2e1479babba28807c8965c8f796b631a9c4d427ac2aaf6d",
+  "models/manual_federated_mlp.pth": "985e0d8f9278128bada55a6ce230d73cc35a66a60cd8edda8b5849a79267b296",
+  "models/federated_mlp_dp.pth": "637b2bb89abc3467cd97f0d2b050f646b3f335a71122610d628fa0118bc2cba3",
+  "models/checkpoints/federated_v2_round_0.pth": "f26dda95e31a2b455993d75ba9867fe58f79380c4682364eeaf450d7a080d1d8",
+  "models/checkpoints/federated_v2_round_10.pth": "2dc213d111f9a1e15226b638f7f59ebf4664d14aa2be014e48701da94468c955",
+  "models/checkpoints/federated_v2_round_20.pth": "809a5eedce6d19ba348e0da4023dbfe93a9972e95b58d511d6c27cb57e401c5d",
+  "data/processed/scaler.pkl": "d3f7f3dad53c0b390523ad90e3b7d8d48a75e59f2045e84c7a10587f5dadd169"
+}

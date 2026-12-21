@@ -26,7 +26,7 @@ class DatabaseManager:
     def __init__(self, database_url: Optional[str] = None):
         db_url = database_url or os.getenv(
             "DATABASE_URL",
-            "sqlite+aiosqlite:///./federated_ids.db"
+            "sqlite+aiosqlite:///./ids-local.db"
         )
         if db_url.startswith("postgres://"):
             db_url = db_url.replace("postgres://", "postgresql+asyncpg://", 1)

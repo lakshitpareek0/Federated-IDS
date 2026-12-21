@@ -167,7 +167,7 @@ class InferenceRunner:
         except Exception as e:
             logger.error(f"Inference job {job_id} failed: {e}")
             job.status = InferenceStatus.FAILED
-            job.error_message = str(e)
+            job.error_message = "Inference failed"
             job.completed_at = datetime.utcnow()
             await db.commit()
             raise

@@ -19,32 +19,11 @@ class ApiService {
     this.client.interceptors.response.use(
       (response) => response,
       (error: AxiosError) => {
-        const requestUrl = error.config?.url ? `${error.config.baseURL || ''}${error.config.url}` : 'unknown';
-        const method = error.config?.method?.toUpperCase() || 'UNKNOWN';
-
-        if (error.response) {
-          console.error(`API Error [${method} ${requestUrl}]:`, {
-            status: error.response.status,
-            statusText: error.response.statusText,
-            data: error.response.data,
-            headers: error.response.headers,
-          });
-        } else if (error.request) {
-          console.error(`API Network Error [${method} ${requestUrl}]:`, {
-            message: error.message,
-            code: error.code,
-            errno: (error as any).errno,
-            syscall: (error as any).syscall,
-            address: (error as any).address,
-            port: (error as any).port,
-            timeout: error.config?.timeout,
-          });
-        } else {
-          console.error(`API Request Setup Error [${method} ${requestUrl}]:`, {
-            message: error.message,
-            config: error.config,
-          });
-        }
+        console.error('API request failed', {
+          method: error.config?.method,
+          status: error.response?.status,
+          code: error.code,
+        });
         return Promise.reject(error);
       }
     );

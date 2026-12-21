@@ -66,3 +66,14 @@ export function useDatasets() {
     refetchInterval: 30000,
   });
 }
+
+export function useServiceHealth() {
+  return useQuery({
+    queryKey: ['serviceHealth'],
+    queryFn: async () => {
+      const { data } = await api.healthCheck();
+      return { healthy: data.status === 'healthy', connected: data.database === 'connected' };
+    },
+    refetchInterval: 30000,
+  });
+}

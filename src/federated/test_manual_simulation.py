@@ -5,6 +5,7 @@ Uses a small subset of data for quick testing.
 
 import os
 import sys
+import torch
 import numpy as np
 import json
 import time

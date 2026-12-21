@@ -1,7 +1,7 @@
 """
 Unit tests for the MLPIDS model (src.models.mlp).
 
-Uses a small slice of the processed data so tests run quickly without
+Uses a deterministic synthetic feature matrix so tests run quickly without
 retraining. Verifies forward pass, predict_proba, predict, parameter counting,
 and loading a saved checkpoint.
 """
@@ -22,17 +22,12 @@ MODELS_DIR = os.path.join(PROJECT_ROOT, "models")
 
 
 class _SmallData:
-    """Lazy-load a small slice of the processed arrays."""
+    """Exercise tensor shapes without the private training split."""
 
-    _data = None
-
-    @classmethod
-    def data(cls):
-        if cls._data is None:
-            X_train = np.load(os.path.join(PROCESSED_DIR, "X_train.npy"))
-            y_train = np.load(os.path.join(PROCESSED_DIR, "y_train.npy"))
-            cls._data = (X_train[:500], y_train[:500])
-        return cls._data
+    @staticmethod
+    def data():
+        rng = np.random.default_rng(42)
+        return rng.normal(size=(500, 70)).astype(np.float32), rng.integers(2, size=500)
 
 
 class TestMLPModel(unittest.TestCase):

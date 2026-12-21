@@ -28,7 +28,7 @@ data/processed/*
 node_modules/
 dist/
 .vite/
-package-lock.json
+
 
 # OS
 .DS_Store
@@ -36,3 +36,17 @@ package-lock.json
 # Temporary uploads and outputs
 artifacts/uploaded_datasets/
 artifacts/inference_results/
+
+.env.*
+!.env.example
+*.log
+*.db
+*.db-*
+*.sqlite*
+.coverage*
+!.coveragerc
+coverage*.xml
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+models/custom_trained/

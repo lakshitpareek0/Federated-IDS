@@ -4,15 +4,15 @@ import path from 'path'
 
 const proxyConfig = {
   '/api': {
-    target: 'http://localhost:18003',
+    target: 'http://127.0.0.1:18003',
     changeOrigin: true,
   },
   '/health': {
-    target: 'http://localhost:18003',
+    target: 'http://127.0.0.1:18003',
     changeOrigin: true,
   },
   '/ws': {
-    target: 'ws://localhost:18003',
+    target: 'ws://127.0.0.1:18003',
     ws: true,
   },
 }
@@ -21,7 +21,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   server: {

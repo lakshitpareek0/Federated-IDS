@@ -11,7 +11,7 @@ from sqlalchemy import (
     ForeignKey, JSON, Index, UniqueConstraint
 )
 from sqlalchemy.orm import relationship, declarative_base
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Uuid as UUID  # SQLite needs CHAR storage to preserve numeric UUIDs
 from sqlalchemy.types import TypeDecorator, VARCHAR
 import uuid
 

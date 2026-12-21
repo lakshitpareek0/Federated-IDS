@@ -376,7 +376,7 @@ class TestPhase12BackendAPI(unittest.TestCase):
         async def _run():
             async with app.router.lifespan_context(app):
                 transport = ASGITransport(app=app)
-                async with AsyncClient(transport=transport, base_url="http://test") as client:
+                async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
                     # Upload a dataset missing TCP window features
                     base_df = pd.read_csv(
                         PROJECT_ROOT / "data" / "mock" / "inference" / "mock_inference_batch_01.csv"
