@@ -2,10 +2,10 @@
 
 ## Ready for contributors
 
-* **Good first issue · Parser examples.** Add a tiny synthetic NDJSON fixture with one malformed line. Document the skipped count and assert the remaining row order on Windows and Linux.
-* **Good first issue · Accessible detection labels.** Confirm severity is readable without color. Add a keyboard walkthrough and check light and dark themes.
+* **Good first issue · Parser diagnostics.** Extend the [NDJSON example](docs/DEMO.md#malformed-ndjson) with blank lines and malformed first records. Verify the difference between blank and invalid records.
+* **Good first issue · Accessible detection labels.** Try the [keyboard walkthrough](docs/DEMO.md#keyboard-check) with a screen reader and document any missing context.
 * **Help wanted · Independent evaluation.** Recreate a permitted CIC split, provide hashes and confusion counts, then compare with a time-separated split. Keep raw captures local.
-* **Help wanted · Training leakage review.** Custom encoding uses label statistics. Fit encoders on training folds only and add a held-out category test before citing experiment scores.
+* **Help wanted · Training leakage review.** Check feature discovery and duplicate flows across partitions. Compare the training-only encoder with a time-separated holdout before citing experiment scores.
 * **Help wanted · Privacy accounting.** Compare actual sampling and round composition with an independent accountant. Show budget usage only for validated settings.
 
 ## Research priorities

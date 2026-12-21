@@ -30,6 +30,6 @@ Evaluate drift alerts, explanation stability, multi-device parity and streaming 
 
 ## Follow-up on the maintenance branch
 
-See [verification](VERIFICATION.md) for the change record. The new database default isolates future local runs. The runtime database and log were untracked on main with owner approval. Their historical copies still need review. The dashboard experiment trainer fits label-dependent encodings before validation splitting. This is a leakage risk for custom scores. Do not rely on those scores for model selection until the encoder is fitted on training rows only and evaluated independently.
+See [verification](VERIFICATION.md) for the change record. The new database default isolates future local runs. The runtime database and log were untracked on main with owner approval. Their historical copies still need review. The original trainer used validation labels when fitting encodings. New dashboard experiments fit scaling, imputation and categorical target statistics on training rows only. Historical scores remain unverified. Schema discovery still runs on the full input, and a random split cannot establish generalization to future traffic.
 
 The review did not establish permission to redistribute the three Kaggle-named files, CIC-derived examples, notebooks, model weights or preprocessing artifacts. Record source URL, version, license text, attribution and allowed redistribution for each. Compare dependency licenses and required notices against the intended distribution. No license badge or LICENSE was added.

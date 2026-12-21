@@ -74,7 +74,7 @@ Manual FedAvg used a centralized warm start. DP-FedAvg recorded fewer misses and
 
 Use synthetic inputs and loopback only. The server accepts local requests by default. A shared bearer key is available for non-browser clients. See [the access guide](docs/DEMO.md) before using a proxy. This project has no tenant isolation, automatic retention enforcement or live packet capture.
 
-The privacy helper includes an approximate epsilon calculation. Validate sampling, secure randomness and composition before making any privacy claim. Custom dashboard training currently fits its encoder before the validation split, which can leak label information. Treat those scores as exploratory. Historical training scripts can overwrite outputs. Use an isolated copy with authorized datasets.
+The privacy helper includes an approximate epsilon calculation. Validate sampling, secure randomness and composition before making any privacy claim. Custom dashboard experiments fit encoders on training rows and evaluate on a separate random holdout. The dashboard clipping and noise simulation has no validated accountant. See [privacy records](docs/DEMO.md#privacy-records) for its limits. Treat pseudo-label scores as exploratory. Historical training scripts can overwrite outputs. Use an isolated copy with authorized datasets.
 
 ## Development and reference
 

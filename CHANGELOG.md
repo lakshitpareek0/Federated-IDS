@@ -6,12 +6,19 @@ This project uses SemVer for future releases. Existing UI and API version string
 
 ### Added
 
+- Privacy history for dashboard experiments, with explicit unavailable states for missing accounting data.
+- A malformed NDJSON example, synthetic round-trip tests for experiment records and keyboard access to detection details.
+
+
 - Built-dashboard launcher, synthetic session example, screenshots and API walkthrough.
 - Dashboard access policy, artifact digest manifest and tests for HTTP, WebSocket, exports, file handling and metric arithmetic.
 - Python coverage, frontend lint and build, Docker smoke, dependency update, CodeQL and redacted history-scan workflows.
 - Contributor guidance, attribution, reporting process, release gates and a reproducibility backlog.
 
 ### Changed
+
+- Updated GitHub Actions, date-fns and Python dependencies including pandas 3.1.2. Reinstall requirements before running the suite. Dependabot pushes now rely on pull request checks to avoid duplicate jobs.
+
 
 - Removed the legacy SQLite database and server log from tracking on main. Earlier revisions still contain them.
 
@@ -21,6 +28,10 @@ This project uses SemVer for future releases. Existing UI and API version string
 - The dashboard dependency file now includes the main requirements. CPU Torch is selected in the Dockerfile.
 
 ### Fixed
+
+- Split custom training rows before fitting label-dependent encoders. Preserve single-class validation labels and omit undefined ROC-AUC.
+- Persist training history and privacy settings using the mapped database fields. Removed the unsupported dashboard epsilon estimate.
+
 
 - SQLite storage of numeric-looking UUIDs, missing imports in background inference and simulation paths, and invalid client weights and shapes in manual FedAvg.
 - Synthetic unit checks run without the original training arrays. The real-data checks retain an explicit fixture requirement.
