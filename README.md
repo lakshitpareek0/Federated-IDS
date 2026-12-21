@@ -30,7 +30,7 @@ python scripts/demo.py
 
 Open [the dashboard](http://127.0.0.1:18003), select **Run Inference** and upload [session.csv](examples/session.csv). Review the preview and mapping before starting the job. Inspect the stages and individual records, then return to the dashboard to check the job status. Stop the server with Ctrl+C.
 
-The demo uses a new local SQLite file, `ids-local.db`. The old tracked database is separate. Existing databases with numeric UUID corruption require a reviewed migration. Do not point the demo at production data.
+The demo uses a new local SQLite file, `ids-local.db`. The legacy database was removed from tracking on main. Existing local copies are separate. Existing databases with numeric UUID corruption require a reviewed migration. Do not point the demo at production data.
 
 ## How a decision is made
 
@@ -83,7 +83,7 @@ The privacy helper includes an approximate epsilon calculation. Validate samplin
 * [Dataset](docs/DATASET.md) · [Preprocessing](docs/PREPROCESSING.md) · [Centralized training](docs/CENTRALIZED_TRAINING.md) · [Federated learning](docs/FEDERATED_LEARNING.md) · [DP experiments](docs/DIFFERENTIAL_PRIVACY.md)
 * [Historical evaluation](docs/EVALUATION.md) · [Reproducibility](docs/REPRODUCIBILITY.md) · [Readiness audit](reports/READINESS.md)
 
-Earlier reports and deployment notes describe past revisions. Use the current demo guide for operational settings. Workflow badges reflect GitHub runs only after publication.
+Earlier reports and deployment notes describe past revisions. Use the current demo guide for operational settings. The badges link to the latest GitHub Actions runs.
 
 ## Attribution and license
 

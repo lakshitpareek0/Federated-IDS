@@ -13,6 +13,8 @@ This project uses SemVer for future releases. Existing UI and API version string
 
 ### Changed
 
+- Removed the legacy SQLite database and server log from tracking on main. Earlier revisions still contain them.
+
 - Browser status and recent jobs now use API responses. The frontend uses an npm lockfile, Vite 8 and React Router 7. Use Node 24 for the documented workflow.
 - Local servers default to loopback. Remote clients require a bearer key. Explicit origins replace wildcard CORS. The default SQLite database is ids-local.db. Existing files are retained without migration.
 - Stored uploads are limited to 10 MiB. New registrations require approved local paths. Inference accepts a maximum of 25,000 rows. Parquet prefix reads avoid materializing the whole table.

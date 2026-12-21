@@ -2,26 +2,32 @@
 
 Tested on Windows with Python 3.12.16, CPU PyTorch 2.15.0, NumPy 2.5.5, pandas 2.3.3, PyArrow 26.0.1, scikit-learn 1.9.1, Opacus 1.6.0, FastAPI 0.138.2, SQLAlchemy 2.1.9, SQLite and Node 24.18.1. Source revision 9976d11. See [contributing](../CONTRIBUTING.md) to repeat the checks.
 
-## Outcome
+## GitHub verification after merge
+
+On 21 December 2026, [PR #1](https://github.com/lakshitpareek0/Federated-IDS/pull/1) merged as 55f597c. The [Linux checks](https://github.com/lakshitpareek0/Federated-IDS/actions/runs/50749101199) passed with 59 Python tests passing and 12 optional checks skipped. Frontend lint and build, the installed dependency audit, Docker build and database health probe passed. The [security workflow](https://github.com/lakshitpareek0/Federated-IDS/actions/runs/50749101266) completed successfully. These results cover that revision only.
+
+Private vulnerability reporting and Dependabot security updates are enabled. The [parser example](https://github.com/lakshitpareek0/Federated-IDS/issues/16) and [independent demo check](https://github.com/lakshitpareek0/Federated-IDS/issues/17) are open contribution requests. Publishing a request does not demonstrate adoption.
+
+## Original local outcome
 
 **59 passed, 12 skipped, 0 failed** in 38.82 seconds with two OpenMP threads. Pytest emitted 81 warnings including timestamp and test-client deprecations and the Opacus warning about experimental randomness. No production privacy assurance follows from the DP tests.
 
-All 12 skips are optional raw CIC or processed-array tests. The included sample checks schema and inference behavior. It cannot validate detection accuracy. No training pipeline, live service, existing database migration, GPU, PostgreSQL or Docker build was exercised. Synthetic optimizer tests use temporary parameters. No archived model, stored result, tracked database, dataset or log was changed.
+All 12 skips are optional raw CIC or processed-array tests. The included sample checks schema and inference behavior. It cannot validate detection accuracy. This local run excluded full training, a deployed service, database migration, GPU, PostgreSQL and Docker. Synthetic optimizer tests use temporary parameters. No archived model, stored result, tracked database, dataset or log was changed.
 
 | Phase | Work and evidence | Remaining boundary |
 | --- | --- | --- |
 | 1 · Audit | [Inventory and risks](READINESS.md), Git authors, stored confusion counts and history scan | No fresh holdout evaluation |
-| 2 · Community | Contributor credit, conduct, security, issue and PR templates | Rights and private reporting channel need owner review |
-| 3 · Presentation | Wrote description and topics in the private application notes | GitHub metadata unchanged |
-| 4 · README | Quick start, Mermaid data flow, measured demo, historical comparison and links | Workflow badges depend on publication |
+| 2 · Community | Contributor credit, conduct, security, issue and PR templates | Rights review remains open |
+| 3 · Presentation | Published description and eleven topics | No hosted demo |
+| 4 · README | Quick start, Mermaid data flow, measured demo, historical comparison and links | Badges depend on GitHub Actions |
 | 5 · Security | Access, origins, filenames, limits, digest and export regressions passed. npm audit went from 17 findings to zero on the updated lock. pip-audit found no known advisories for 84 installed packages. uv pip check passed. | Scans have limited scope. No externally hosted service was tested. |
 | 6 · Quality | Fixed 11 undefined-name diagnostics. Ruff E9 and F821 passed, selected files passed formatting. ESLint and strict TypeScript production build passed. | Wider style cleanup and split-fit encoder work remain |
-| 7 · CI | Workflow and Dependabot YAML parsed. Pytest coverage measured below. | Hosted workflows, fresh Linux installs and Docker smoke job pending |
+| 7 · CI | Workflow and Dependabot YAML parsed. Pytest coverage measured below. | See the hosted results above |
 | 8 · Demo | Temporary SQLite, local Chrome, live jobs and service health verified. Sample analysis, 18 stages and CSV export returned HTTP 200. | No public URL or production load test |
 | 9 · Features | Dashboard health and recent jobs, FedAvg input validation and bounded Parquet reads. Tests cover row-group boundaries. | [Research backlog](../ROADMAP.md) |
 | 10 · Adoption | Drafted starter tasks, validation requests and feedback prompts | No outreach or adoption claims |
 | 11 · Releases | [Unreleased notes](../CHANGELOG.md) and SemVer gates | No release or tag |
-| 12 · Application | Compared public metadata and local history with official program guidance. Draft kept outside Git. | Core role and licensing rights unresolved. No submission. |
+| 12 · Application | Compared public metadata and local history with official program guidance. Draft kept outside Git. | Admin access verified. Licensing rights unresolved. No submission. |
 
 ## Statement coverage
 

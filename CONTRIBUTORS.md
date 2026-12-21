@@ -1,6 +1,6 @@
 # Contributors
 
-Arsh Veer Singh Chauhan authored the 29 commits through 4ccf0d2. The public repository is hosted under [lakshitpareek0](https://github.com/lakshitpareek0). Hosting and copyright are separate.
+Arsh Veer Singh Chauhan authored the first 29 commits. The [original repository](https://github.com/arshjkl/federated-ids/tree/4ccf0d27a009c60165d2e72f999d335454198b87) shares that exact history through 4ccf0d2. The public repository is hosted under [lakshitpareek0](https://github.com/lakshitpareek0). Hosting and copyright are separate.
 
 Lakshit Pareek (@lakshitpareek0) contributed dashboard access controls, reproducible tests, CI configuration and the synthetic demo with Codex assistance.
 
