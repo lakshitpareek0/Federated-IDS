@@ -1074,7 +1074,7 @@ async def run_inference_on_dataset(
     name: str = Form(...),
     threshold: float = Form(0.5, ge=0, le=1),
     batch_size: int = Form(256, ge=1, le=4096),
-    max_rows: int = Form(2000),
+    max_rows: int = Form(2000, ge=1, le=25000),
     detection_mode: Optional[str] = Form(None),
     manual_overrides: Optional[str] = Form(None),
     db: AsyncSession = Depends(get_db),

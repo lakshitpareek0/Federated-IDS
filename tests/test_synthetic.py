@@ -31,3 +31,15 @@ def test_client_shapes_cannot_broadcast():
 def test_approximation_boundary():
     assert math.isinf(compute_epsilon(1, 100, 10, 0, 1e-5))
     assert compute_epsilon(0, 100, 10, 1, 1e-5) == 0
+
+
+def test_parquet_prefix_across_row_groups(tmp_path):
+    import pandas as pd
+    from src.inference.ingestion import UniversalIngestionEngine
+
+    path = tmp_path / "sessions.parquet"
+    pd.DataFrame({"duration": range(100), "bytes": range(100)}).to_parquet(
+        path, row_group_size=3, index=False
+    )
+    frame, _ = UniversalIngestionEngine().load_dataframe(path, max_rows=7)
+    assert frame["duration"].tolist() == list(range(7))

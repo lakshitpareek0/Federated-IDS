@@ -203,9 +203,18 @@ class UniversalIngestionEngine:
 
         try:
             if fmt == "parquet":
-                df = pd.read_parquet(path)
-                if max_rows is not None:
-                    df = df.head(max_rows)
+                if max_rows is not None and max_rows > 0:
+                    from pyarrow.parquet import ParquetFile
+
+                    # Stop after the requested prefix instead of expanding the entire file.
+                    with ParquetFile(path) as source:
+                        batches = source.iter_batches(batch_size=max_rows)
+                        first = next(batches, None)
+                        df = first.to_pandas() if first is not None else source.schema_arrow.empty_table().to_pandas()
+                else:
+                    df = pd.read_parquet(path)
+                    if max_rows is not None:
+                        df = df.head(max_rows)
             elif fmt == "json":
                 df = pd.read_json(path, encoding=encoding)
                 if max_rows is not None:

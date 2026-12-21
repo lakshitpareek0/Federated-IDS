@@ -321,6 +321,7 @@ class InferenceConfig(BaseSchema):
     model_config = ConfigDict(from_attributes=True, extra="allow")
     threshold: float = Field(default=0.5, ge=0, le=1)
     batch_size: int = Field(default=256, ge=1, le=4096)
+    max_rows: int = Field(default=2000, ge=1, le=25000)
     return_probabilities: bool = True
     detection_mode: Optional[str] = None
     model_family: Optional[str] = None
