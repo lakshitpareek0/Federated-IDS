@@ -2,11 +2,7 @@
 
 ## Environment
 
-- Python 3 in `.venv`
-- torch 2.14.0, opacus 1.6.0
-- numpy, scikit-learn
-- Network blocked for PyPI — dependencies must already be present in `.venv`
-- `pytest` unavailable; `unittest` is used instead
+For the maintained local workflow, follow the [quick start](../README.md) and [test instructions](../CONTRIBUTING.md). Use Python 3.12 with a fresh virtual environment and Node 24 with npm ci. The [verification record](../reports/VERIFICATION.md) describes the measured environment. The remaining notes describe historical training runs. Dataset files are not bundled and old entry points can write to models/. Use a disposable copy for training.
 
 ## Random seeds
 

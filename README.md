@@ -1,183 +1,90 @@
-# Federated Learning IDS — Universal Network Dataset Intelligence & Adaptive Intrusion Detection System
+# Federated IDS
 
-Privacy-Preserving Federated Intrusion Detection System (IDS) combining high-accuracy supervised CIC-IDS2017 models (`MLPIDS` & `ImprovedMLPIDS`, centralized, FedAvg, FedProx, and DP-FedAvg) with a **Universal Network Dataset Intelligence and Adaptive Intrusion Detection Engine** capable of ingesting, profiling, semantically mapping, deriving, and scoring diverse network traffic datasets (`CIC-IDS2017`, `CIC-IDS2018/2019`, `UNSW-NB15`, `NSL-KDD`, `TON_IoT`, `Edge-IIoTset`, and custom flow tables).
+[![Checks](https://github.com/lakshitpareek0/Federated-IDS/actions/workflows/ci.yml/badge.svg)](https://github.com/lakshitpareek0/Federated-IDS/actions/workflows/ci.yml)
+[![Security](https://github.com/lakshitpareek0/Federated-IDS/actions/workflows/security.yml/badge.svg)](https://github.com/lakshitpareek0/Federated-IDS/actions/workflows/security.yml)
 
-## Overview
+Investigate how network traffic gets classified when different organisations record different fields. Federated IDS pairs a local batch detector with research code for centralized training, federated averaging and experimental differential privacy.
 
-This project implements an end-to-end privacy-preserving federated intrusion detection and universal adaptive inference pipeline:
+**Start here** · [Run a sample](#quick-start) · [API walkthrough](docs/DEMO.md) · [Test evidence](reports/VERIFICATION.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP.md)
 
-- **Centralized MLP baseline** — single-node training on the full training set (97.71% accuracy)
-- **Centralized MLP (improved)** — `ImprovedMLPIDS` with residual connections, LayerNorm, FocalLoss, and threshold optimization (99.72% accuracy)
-- **Manual FedAvg** — 50 rounds, 5 clients, Dirichlet $\alpha=0.5$ non-IID partitioning, warm-started from the centralized checkpoint (95.87% accuracy)
-- **Improved FedAvg (Federated v2)** — FedAvg with `ImprovedMLPIDS`, weighted BCE, per-client LR scheduling, and threshold optimization (99.44% accuracy)
-- **FedProx** — FedAvg with proximal term ($\mu$) to reduce client drift
-- **DP-FedAvg** — differentially-private federated averaging with DP-SGD via Opacus 1.6.0 (per-example gradient clipping + Gaussian noise, moments-accountant privacy accounting, $\varepsilon=0.1457$ at $\delta=10^{-5}$)
-- **Universal Dataset Intelligence & 18-Stage Adaptive Inference Engine (`src/inference/`)**:
-  - **Multi-Format Ingestion (`UniversalIngestionEngine`)**: CSV, TSV, JSON, JSONL/NDJSON, and Parquet with automatic delimiter/encoding detection and malformed line recovery.
-  - **Dataset Profiling & Schema Family Detection (`DatasetProfiler`)**: Computes a 0–100 Data Quality Score, feature distributions, 3-IQR outlier telemetry, and identifies dataset families (`CIC-IDS2017`, `CIC-IDS2018/2019`, `UNSW-NB15`, `NSL-KDD`, `TON_IoT`, `Edge-IIoTset`, or custom flow logs).
-  - **Semantic Feature Mapping (`SemanticFeatureMapper`)**: Maps arbitrary column names to 77 canonical network features across 8 groups with exact, alias, normalized, and token-similarity matching, automatic unit conversion (`seconds_to_microseconds`), statistical plausibility validation, and user manual overrides.
-  - **Safe Mathematical Feature Derivation (`FeatureDerivationEngine`)**: Safely derives 20 mathematical network flow properties (including `Min Packet Length`, `Max Packet Length`, packet rates, byte rates, directional means, and subflow aggregates) with explicit provenance tracking (`original`, `derived`, `approximated`, `unavailable`) without fabricating non-derivable measurements (`Init_Win_bytes_forward`, `Init_Win_bytes_backward`, TCP flags, IATs).
-  - **Adaptive Model Routing (`ModelCompatibilityRouter` & `AdaptiveHybridScorer`)**: Routes datasets across 4 transparent detection modes (`Mode 1: Supervised CICIDS2017_SUPERVISED_MODEL`, `Mode 2: Adaptive Hybrid Ensemble`, `Mode 3: Unsupervised Anomaly + Rule Engine`, `Mode 4: Network Intrusion Rule Engine`).
+![Dashboard showing one completed job for five synthetic sessions](docs/images/dashboard.png)
 
-## Key Results
+The screenshot shows a local demo with four seeded organisations. The two flags are predictions on invented inputs. There is no ground truth in this sample.
 
-### Baselines
+## Quick start
 
-| Model | Accuracy | Precision | Recall | F1 | ROC-AUC | FPR | FNR |
-|---|---|---|---|---|---|---|---|
-| Centralized MLP (20 epochs) | 97.71% | 96.16% | 90.01% | 92.98% | 99.81% | 0.73% | 9.99% |
-| Manual FedAvg (50 rounds) | 95.87% | 88.18% | 87.21% | 87.70% | — | 2.37% | 12.79% |
-| DP-FedAvg (30 rounds) | 93.92% | 73.71% | 99.48% | 84.68% | 99.50% | 7.21% | 0.52% |
+Use a trusted checkout, Python 3.12, Node.js 24 and npm. Run commands from the directory containing this README. You do not need raw CIC data or model training for the demo.
 
-### Confusion Matrices (Test Set: 504,473 samples)
-
-| Model | True Negative | False Positive | False Negative | True Positive |
-|---|---|---|---|---|
-| Centralized MLP | 416,238 | 3,059 | 8,512 | 76,664 |
-| Manual FedAvg | 409,343 | 9,954 | 10,891 | 74,285 |
-| DP-FedAvg | 389,079 | 30,218 | 445 | 84,731 |
-
-### Improved Variants (`ImprovedMLPIDS`: 256→128→64→32, residual, LayerNorm, FocalLoss, threshold optimization)
-
-| Model | Accuracy | Precision | Recall | F1 | ROC-AUC | FPR | FNR | Optimal Threshold |
-|---|---|---|---|---|---|---|---|---|
-| Centralized Improved | 99.72% | 99.54% | 98.79% | 99.16% | 99.99% | 0.09% | 1.21% | 0.58 |
-| Federated v2 (round 20, 30 rounds total) | 99.44% | 97.43% | 99.30% | 98.36% | 99.98% | 0.53% | 0.70% | 0.50 |
-
-Baseline results in `models/centralized_mlp_results.json`, `models/manual_federated_improved_results.json`, `models/dp_federated_results.json`. Improved checkpoints: `models/centralized_mlp_improved.pth`, `models/checkpoints/federated_v2_round_20.pth`.
-
-## Repository Structure
-
-```
-federated-ids/
-├── PROJECT_SYNOPSIS.md
-├── README.md
-├── requirements.txt
-├── start_backend.sh                  # Launches FastAPI backend on port 18003
-├── start_frontend.sh                 # Launches React/Vite frontend on port 3000+
-├── docs/                             # Comprehensive technical documentation
-│   ├── UNIVERSAL_DATASET_AUDIT.md
-│   ├── UNIVERSAL_DATASET_ARCHITECTURE.md
-│   ├── FEATURE_MAPPING_REFERENCE.md
-│   ├── MODEL_ROUTING.md
-│   ├── INFERENCE_PIPELINE.md
-│   ├── DATASET_COMPATIBILITY.md
-│   ├── TESTING_REPORT.md
-│   ├── ARCHITECTURE.md
-│   ├── DATASET.md
-│   ├── PREPROCESSING.md
-│   ├── CENTRALIZED_TRAINING.md
-│   ├── FEDERATED_LEARNING.md
-│   ├── DIFFERENTIAL_PRIVACY.md
-│   ├── EVALUATION.md
-│   └── REPRODUCIBILITY.md
-├── data/                             # Dataset samples and processed artifacts
-├── models/                           # Trained checkpoints and results JSON
-├── reports/                          # Validation, audit, status, and experiment reports
-├── frontend/                         # React + TypeScript + Vite dashboard
-│   └── src/
-│       ├── pages/Inference.tsx       # 18-stage Universal Dataset Intelligence UI
-│       ├── pages/Detections.tsx      # Multi-mode Detection Explorer & Rule Inspector
-│       └── services/api.ts           # Typed API client
-├── src/
-│   ├── data/preprocessing.py         # CIC-IDS2017 training preprocessing pipeline
-│   ├── models/
-│   │   ├── mlp.py                    # MLPIDS
-│   │   └── improved_mlp.py           # ImprovedMLPIDS & FocalLoss
-│   ├── inference/                    # Universal Dataset Intelligence & Adaptive Inference
-│   │   ├── canonical_schema.py       # 77 canonical features across 8 network groups
-│   │   ├── ingestion.py              # Multi-format UniversalIngestionEngine
-│   │   ├── profiler.py               # DatasetProfiler & schema family detection
-│   │   ├── feature_mapper.py         # SemanticFeatureMapper & unit conversion
-│   │   ├── feature_derivation.py     # Safe mathematical FeatureDerivationEngine
-│   │   ├── model_router.py           # ModelCompatibilityRouter (4 detection modes)
-│   │   ├── detectors.py              # Supervised, IsolationForest+ZScore, 8-Rule Engine, Hybrid Scorer
-│   │   └── pipeline.py               # 18-stage traceable AdaptiveInferencePipeline
-│   ├── federated/
-│   │   ├── run_manual_federated.py   # Manual FedAvg (50 rounds)
-│   │   ├── run_dp_federated.py       # DP-FedAvg (30 rounds)
-│   │   └── schema_validator.py       # FederatedCompatibilityValidator for heterogeneous clients
-│   ├── dashboard/
-│   │   ├── main.py                   # FastAPI application & Universal Intelligence endpoints
-│   │   ├── schemas/__init__.py       # Pydantic schemas
-│   │   └── services/
-│   │       ├── model_loader.py       # PyTorch checkpoint loader (MLPIDS & ImprovedMLPIDS)
-│   │       └── inference_runner.py   # Background inference orchestrator & artifact storage
-│   └── privacy/dp_sgd.py             # DP-SGD trainer + privacy accounting
-└── tests/
-    ├── test_mlp.py
-    ├── test_federated.py
-    ├── test_dp.py
-    └── test_universal_pipeline.py    # 14 test suites covering all 16 Universal IDS phases
+```sh
+python -m venv .venv
 ```
 
-## Quick Start — Running the Full-Stack Dashboard & Backend
+Activate with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in Bash. If a managed environment already exists, activate it directly.
 
-### 1. Start the FastAPI Backend (`http://localhost:18003`)
-
-```bash
-./start_backend.sh
+```sh
+python -m pip install -r requirements.txt
+npm --prefix frontend ci
+npm --prefix frontend run build
+python scripts/demo.py
 ```
 
-### 2. Start the React + Vite Frontend (`http://localhost:3000`)
+Open [the dashboard](http://127.0.0.1:18003), select **Run Inference** and upload [session.csv](examples/session.csv). Review the preview and mapping before starting the job. Inspect the stages and individual records, then return to the dashboard to check the job status. Stop the server with Ctrl+C.
 
-```bash
-./start_frontend.sh
+The demo uses a new local SQLite file, `ids-local.db`. The old tracked database is separate. Existing databases with numeric UUID corruption require a reviewed migration. Do not point the demo at production data.
+
+## How a decision is made
+
+```mermaid
+flowchart LR
+  U[React dashboard] --> A[FastAPI]
+  A --> I[Read and profile table]
+  I --> M[Map and derive features]
+  M --> R{Schema compatibility}
+  R --> S[Supervised MLP]
+  R --> H[Hybrid scoring]
+  R --> N[Anomaly and rules]
+  R --> B[Rules only]
+  S & H & N & B --> D[(Jobs and detections)]
+  D --> A
+  C[Simulated clients] --> F[FedAvg or FedProx]
+  P[Optional clipping and noise] -.-> C
+  F --> K[Reviewed checkpoint]
+  K --> S
 ```
 
-The frontend proxies `/api`, `/health`, and `/ws` directly to the FastAPI backend (`http://localhost:18003`), avoiding cross-origin issues regardless of which local port Vite selects.
+* **Data** · Pandas and NumPy ingest CSV, TSV, JSON, JSONL and Parquet. Schema matching covers CIC-style flows, UNSW-NB15, NSL-KDD, IoT tables and custom sessions. Matching is heuristic. Check units and missing features before trusting the selected route.
+* **Inference** · The engine maps input columns to canonical fields and records derivations. The CIC model expects 70 features. Incomplete tables can take a different route. A high anomaly score alone cannot confirm an intrusion.
+* **Training** · PyTorch implements the MLPs. The repository includes manual FedAvg, FedProx, Flower experiments and an Opacus DP-SGD path. Local simulations do not establish distributed isolation. The dashboard receives uploaded rows and stores local artifacts.
+* **Storage** · SQLAlchemy supports SQLite and PostgreSQL configurations. Only local SQLite was exercised here. The frontend uses React, TypeScript, TanStack Query and Vite.
 
-## Run the ML Training & Validation Pipeline
+## Historical model comparison
 
-### 1. Validate Centralized & Improved Checkpoints
+The [saved report](reports/model_comparison.json) describes a CIC-IDS2017 split with 504,473 test records. Tests recompute accuracy and F1 from its confusion counts. The underlying evaluation was not repeated. The figures do not measure the adaptive routes on arbitrary traffic.
 
-```bash
-PYTHONPATH=. .venv/bin/python validate_centralized.py
-```
+| Historical run | Accuracy | F1 | False positives | False negatives |
+| --- | ---: | ---: | ---: | ---: |
+| Centralized MLP | 97.71% | 92.98% | 3,059 | 8,512 |
+| Improved centralized MLP | 99.72% | 99.16% | 389 | 1,030 |
+| Manual FedAvg, 50 rounds | 95.87% | 87.70% | 9,954 | 10,891 |
+| DP-FedAvg, 30 rounds | 93.92% | 84.68% | 30,218 | 445 |
 
-### 2. Train Centralized MLP Baseline
+Manual FedAvg used a centralized warm start. DP-FedAvg recorded fewer misses and more false alarms than manual FedAvg. These runs differ in configuration. The comparison cannot isolate the effect of noise.
 
-```bash
-PYTHONPATH=. .venv/bin/python src/models/train_centralized.py
-```
+## Safety and limitations
 
-### 3. Run Manual FedAvg (50 Rounds)
+Use synthetic inputs and loopback only. The server accepts local requests by default. A shared bearer key is available for non-browser clients. See [the access guide](docs/DEMO.md) before using a proxy. This project has no tenant isolation, automatic retention enforcement or live packet capture.
 
-```bash
-PYTHONPATH=. .venv/bin/python src/federated/run_manual_federated.py
-```
+The privacy helper includes an approximate epsilon calculation. Validate sampling, secure randomness and composition before making any privacy claim. Custom dashboard training currently fits its encoder before the validation split, which can leak label information. Treat those scores as exploratory. Historical training scripts can overwrite outputs. Use an isolated copy with authorized datasets.
 
-### 4. Run DP-FedAvg (30 Rounds)
+## Development and reference
 
-```bash
-PYTHONPATH=. .venv/bin/python src/federated/run_dp_federated.py
-```
+* [Docker, API examples and troubleshooting](docs/DEMO.md) · [Contributing and tests](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+* [Schema compatibility](docs/DATASET_COMPATIBILITY.md) · [Feature mapping](docs/FEATURE_MAPPING_REFERENCE.md) · [Routing](docs/MODEL_ROUTING.md) · [Pipeline](docs/INFERENCE_PIPELINE.md)
+* [Dataset](docs/DATASET.md) · [Preprocessing](docs/PREPROCESSING.md) · [Centralized training](docs/CENTRALIZED_TRAINING.md) · [Federated learning](docs/FEDERATED_LEARNING.md) · [DP experiments](docs/DIFFERENTIAL_PRIVACY.md)
+* [Historical evaluation](docs/EVALUATION.md) · [Reproducibility](docs/REPRODUCIBILITY.md) · [Readiness audit](reports/READINESS.md)
 
-## Tests
+Earlier reports and deployment notes describe past revisions. Use the current demo guide for operational settings. Workflow badges reflect GitHub runs only after publication.
 
-Run all 50 unit and integration tests across the repository:
+## Attribution and license
 
-```bash
-PYTHONPATH=. .venv/bin/python -m unittest discover -s tests -v
-```
-
-## Documentation
-
-See `docs/` for detailed technical documentation:
-
-- `docs/DASHBOARD_INTERFACE.md` — complete guide to the React + FastAPI Dashboard UI, 6-step Inference Wizard, Model Selector, and Detections Explorer
-- `docs/UNIVERSAL_DATASET_AUDIT.md` — Phase 1 audit of repository, models, and legacy assumptions
-- `docs/UNIVERSAL_DATASET_ARCHITECTURE.md` — System architecture of the Universal Dataset Intelligence Engine
-- `docs/FEATURE_MAPPING_REFERENCE.md` — 77-feature canonical schema, alias mapping rules, and mathematical derivations
-- `docs/MODEL_ROUTING.md` — 4-mode routing decision matrix, neutral mean baseline strategy, and severity tiers
-- `docs/INFERENCE_PIPELINE.md` — Complete 18-stage traceable pipeline specification
-- `docs/DATASET_COMPATIBILITY.md` — Supported file formats, dataset families, and federated schema compatibility
-- `docs/TESTING_REPORT.md` — 50-test verification report, 10-scenario evaluation matrix, and 100k-row scaling benchmarks
-- `docs/ARCHITECTURE.md` — Base federated system architecture
-- `docs/DATASET.md` — CIC-IDS2017 dataset details
-- `docs/PREPROCESSING.md` — Training preprocessing pipeline
-- `docs/CENTRALIZED_TRAINING.md` — Centralized MLP training
-- `docs/FEDERATED_LEARNING.md` — Manual FedAvg & FedProx
-- `docs/DIFFERENTIAL_PRIVACY.md` — DP-SGD / DP-FedAvg
-- `docs/EVALUATION.md` — Evaluation methodology and results
-- `docs/REPRODUCIBILITY.md` — How to reproduce results
+[Arsh Veer Singh Chauhan](CONTRIBUTORS.md) authored the original history through 4ccf0d2. The research builds on CIC-IDS2017 and the PyTorch, Flower and Opacus ecosystems. No project-wide license has been approved. Code, pretrained weights, derived artifacts and third-party datasets require separate rights review before redistribution.
