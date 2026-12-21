@@ -44,6 +44,7 @@ artifacts/inference_results/
 *.db-*
 *.sqlite*
 .coverage*
+!.coveragerc
 coverage*.xml
 htmlcov/
 .pytest_cache/

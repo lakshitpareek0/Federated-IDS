@@ -1,0 +1,6 @@
+session_id,network_packet_size,protocol_type,login_attempts,session_duration,encryption_used,ip_reputation_score,failed_logins,browser_type,unusual_time_access
+demo-1,500,TCP,1,42,TLS,0.1,0,Firefox,0
+demo-2,700,TCP,9,8,TLS,0.8,8,Unknown,1
+demo-3,320,UDP,2,33,None,0.2,1,Chrome,0
+demo-4,600,TCP,1,28,TLS,0.1,0,Chrome,0
+demo-5,420,TCP,5,90,TLS,0.6,3,Unknown,1

@@ -122,3 +122,24 @@ def test_report_arithmetic():
         assert tn + fp + fn + tp == 504473
         assert (tn + tp) / 504473 == pytest.approx(m["accuracy"])
         assert 2 * tp / (2 * tp + fp + fn) == pytest.approx(m["f1"])
+
+
+def test_synthetic_session_and_export(client):
+    response = client.post(
+        "/api/inference/analyze-csv",
+        files={"file": ("session.csv", (ROOT / "examples/session.csv").read_bytes())},
+    )
+    assert response.status_code == 200
+    profile = response.json()
+    assert (profile["rows"], profile["columns"]) == (5, 10)
+    data = {"dataset_id": profile["dataset_id"], "name": "Synthetic sessions"}
+    url = "/api/inference/run-on-dataset"
+    assert client.post(url, data={**data, "max_rows": 25001}).status_code == 422
+    result = client.post(url, data=data)
+    assert result.status_code == 200
+    job = "/api/inference/" + result.json()["id"]
+    assert len(client.get(job + "/stages").json()["stages"]) == 18
+    export = client.get(job + "/export")
+    assert export.status_code == 200
+    assert "Synthetic sessions" not in export.headers["content-disposition"]
+    assert export.text.startswith("Record Index,")

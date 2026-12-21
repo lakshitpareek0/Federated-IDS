@@ -21,4 +21,7 @@ def pytest_sessionfinish(session, exitstatus):
 def isolate_uploads(monkeypatch, tmp_path):
     from src.dashboard import security
 
+    from src.dashboard.services import inference_runner
+
     monkeypatch.setattr(security, "UPLOAD", tmp_path)
+    monkeypatch.setattr(inference_runner, "RESULTS_DIR", tmp_path)
