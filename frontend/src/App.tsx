@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { Shield, Network, BarChart3, AlertTriangle, Settings as SettingsIcon, Cpu, Brain } from 'lucide-react'
+import { Lock, Shield, Network, BarChart3, AlertTriangle, Settings as SettingsIcon, Cpu, Brain } from 'lucide-react'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Header } from '@/components/layout/Header'
 import { Dashboard } from '@/pages/Dashboard'
@@ -31,6 +31,7 @@ const navigation = [
   { name: 'Models', href: '/models', icon: Cpu },
   { name: 'Inference', href: '/inference', icon: Shield },
   { name: 'Detections', href: '/detections', icon: AlertTriangle },
+  { name: 'Privacy', href: '/privacy', icon: Lock },
   { name: 'Settings', href: '/settings', icon: SettingsIcon },
 ]
 

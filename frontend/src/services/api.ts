@@ -64,6 +64,10 @@ class ApiService {
     return this.client.delete(`/api/organisations/${id}`);
   }
 
+  async getPrivacyRecords(id: string) {
+    return this.client.get<PrivacyRecord[]>(`/api/experiments/${id}/privacy`);
+  }
+
   // Experiments
   async getExperiments(params?: { page?: number; page_size?: number; status?: string }) {
     return this.client.get('/api/experiments', { params });
@@ -284,3 +288,14 @@ class ApiService {
 
 export const api = new ApiService();
 export default api;
+
+export interface PrivacyRecord {
+  id: string;
+  created_at: string;
+  epsilon: number | null;
+  delta: number | null;
+  noise_multiplier: number | null;
+  max_grad_norm: number | null;
+  privacy_accountant: string | null;
+  mechanism: string | null;
+}

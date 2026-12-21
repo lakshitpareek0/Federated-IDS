@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { Search, Shield, Download, RefreshCw, Filter, X, ChevronLeft, ChevronRight,
   Eye, Calendar, Database, Brain,
   CheckCircle, FileText, Settings, Zap, Building2 } from 'lucide-react'
@@ -92,7 +92,10 @@ export function Detections() {
   const [detections, setDetections] = useState<DetectionRecord[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [selectedDetection, setSelectedDetection] = useState<DetectionRecord | null>(null)
-  const [showDetails, setShowDetails] = useState(false)
+  const details = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (selectedDetection && !details.current?.open) details.current?.showModal()
+  }, [selectedDetection])
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(50)
   const [totalPages, setTotalPages] = useState(0)
@@ -297,7 +300,6 @@ export function Detections() {
   // View details
   const handleViewDetails = (detection: DetectionRecord) => {
     setSelectedDetection(detection)
-    setShowDetails(true)
   }
 
   return (
@@ -603,6 +605,7 @@ export function Detections() {
                       <button
                         onClick={(e) => { e.stopPropagation(); handleViewDetails(detection); }}
                         className="p-1.5 text-dark-400 hover:text-primary-400 hover:bg-dark-800 rounded transition-colors"
+                        aria-label={`View details for record ${detection.record_index} in ${detection.job_name}`}
                         title="View Details"
                       >
                         <Eye className="w-4 h-4" />
@@ -612,7 +615,7 @@ export function Detections() {
                 ))
               ) : (
                 <tr>
-                  <td className="py-12 text-dark-400 text-center" colSpan={10}>
+                  <td className="py-12 text-dark-400 text-center" colSpan={12}>
                     <div className="flex flex-col items-center gap-3">
                       <Shield className="w-12 h-12 text-dark-600" />
                       <p>No detections found</p>
@@ -665,8 +668,10 @@ export function Detections() {
       </div>
 
       {/* Details Panel */}
-      {showDetails && selectedDetection && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in">
+      {selectedDetection && (
+        <dialog ref={details} aria-labelledby="detection-title"
+          onClose={() => setSelectedDetection(null)}
+          className="m-auto w-full max-w-4xl bg-transparent text-dark-50 p-4 backdrop:bg-black/80 backdrop:backdrop-blur-sm">
           <div className="w-full max-w-4xl max-h-[90vh] bg-dark-900 border border-dark-700 rounded-xl overflow-hidden flex flex-col">
             <div className="p-4 border-b border-dark-700 flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -674,11 +679,11 @@ export function Detections() {
                   <Shield className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold text-dark-50">Detection Details</h2>
+                  <h2 id="detection-title" className="text-lg font-semibold text-dark-50">Detection Details</h2>
                   <p className="text-sm text-dark-400">Record #{selectedDetection.record_index} • {selectedDetection.job_name}</p>
                 </div>
               </div>
-              <button onClick={() => { setShowDetails(false); setSelectedDetection(null); }} className="p-2 rounded-lg text-dark-400 hover:text-dark-500 hover:bg-dark-800 transition-colors">
+              <button aria-label="Close detection details" onClick={() => details.current?.close()} className="p-2 rounded-lg text-dark-400 hover:text-dark-500 hover:bg-dark-800 transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -930,7 +935,7 @@ export function Detections() {
               </div>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   )
