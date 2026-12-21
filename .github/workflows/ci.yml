@@ -27,7 +27,8 @@ jobs:
         with:
           name: coverage
           path: coverage.xml
-      - run: python -m pip freeze > /tmp/installed.txt
+      - name: Map the CPU wheel to its upstream release for PyPI advisory lookup
+        run: python -m pip freeze | sed -E 's/^(torch==[0-9.]+)\+cpu$/\1/' > /tmp/installed.txt
       - run: pipx run pip-audit --no-deps --disable-pip -r /tmp/installed.txt
   frontend:
     runs-on: ubuntu-latest
@@ -55,7 +56,21 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t ids-check .
-      - run: |
-          docker run --rm -d --name ids-check -p 127.0.0.1:10000:10000 ids-check
-          curl --fail --retry 20 --retry-connrefused --retry-delay 3 http://127.0.0.1:10000/health | grep connected
-          docker stop ids-check
+      - name: Wait for the API and database
+        run: |
+          docker run -d --name ids-check -p 127.0.0.1:10000:10000 ids-check
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 5 http://127.0.0.1:10000/health |
+              jq -es 'length == 1 and .[0].status == "healthy" and .[0].database == "connected"'; then
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' ids-check)" != true ]; then
+              break
+            fi
+            sleep 3
+          done
+          docker logs ids-check
+          exit 1
+      - name: Clean up smoke test
+        if: always()
+        run: docker rm -f ids-check
