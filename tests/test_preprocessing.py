@@ -24,6 +24,7 @@ DATA_DIR = os.path.join(PROJECT_ROOT, "data", "raw", "MachineLearningCVE")
 PROCESSED_DIR = os.path.join(PROJECT_ROOT, "data", "processed")
 
 
+@unittest.skipUnless(os.path.isdir(DATA_DIR), "Requires local CIC-IDS2017 Discovery fixtures")
 class TestPreprocessingDiscovery(unittest.TestCase):
     """Raw CSV discovery and row counting."""
 
@@ -41,6 +42,7 @@ class TestPreprocessingDiscovery(unittest.TestCase):
             self.assertGreater(rows, 0, f"{fp.name} should contain data rows")
 
 
+@unittest.skipUnless(os.path.isdir(DATA_DIR) and os.path.isfile(os.path.join(PROCESSED_DIR, "X_train.npy")), "Requires local CIC-IDS2017 Integrity fixtures")
 class TestPreprocessingIntegrity(unittest.TestCase):
     """End-to-end integrity checks over raw data + processed arrays."""
 
@@ -81,6 +83,7 @@ class TestPreprocessingIntegrity(unittest.TestCase):
         self.assertTrue(self.results["checks"]["scaler_fit_on_train_only"]["passed"])
 
 
+@unittest.skipUnless(os.path.isfile(os.path.join(PROCESSED_DIR, "X_train.npy")), "Requires local CIC-IDS2017 Shapes fixtures")
 class TestProcessedArrayShapes(unittest.TestCase):
     """Saved processed arrays must have consistent, expected shapes."""
 

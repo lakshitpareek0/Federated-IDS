@@ -4,6 +4,7 @@ Coordinates the federated learning process using Flower.
 """
 
 import os
+import torch
 import numpy as np
 import flwr as fl
 from typing import Dict, List, Tuple, Optional
