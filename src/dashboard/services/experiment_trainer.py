@@ -112,9 +112,8 @@ class UniversalDatasetEncoder:
                 else:
                     s = str(val).strip().upper()
                     y[idx] = 0.0 if s in cls.BENIGN_TOKENS else 1.0
-            # If single-class column, fall back to top-quantile anomaly pseudo-label
-            if len(np.unique(y)) >= 2:
-                return y, label_col, "ground_truth"
+            # Single-class holdouts still have real labels. Never synthesize a second class.
+            return y, label_col, "ground_truth"
 
         # Unlabeled fallback: use NetworkRuleEngine + UnsupervisedAnomalyDetector
         from src.inference.feature_derivation import get_derivation_engine
@@ -218,6 +217,7 @@ class UniversalDatasetEncoder:
                 }
                 raw_matrix_cols.append((arr - mean_v) / std_v)
 
+        derived_only = not raw_matrix_cols
         # If dataset only had free-text security columns (like CVE or OTX), use derived canonical features
         if not raw_matrix_cols:
             from src.inference.feature_derivation import get_derivation_engine
@@ -242,6 +242,7 @@ class UniversalDatasetEncoder:
         X_scaled = np.column_stack(raw_matrix_cols).astype(np.float32)
         schema_bundle = {
             "custom_schema": True,
+            "derived_only": derived_only,
             "dataset_name": dataset_name,
             "schema_family": schema_family,
             "input_dim": len(feature_columns),
@@ -253,6 +254,38 @@ class UniversalDatasetEncoder:
             "positive_rate": round(float(np.mean(y)), 4),
         }
         return X_scaled, y, schema_bundle
+
+    @classmethod
+    def prepare_split(
+        cls,
+        df: pd.DataFrame,
+        column_types: Dict[str, str],
+        label_col: Optional[str],
+        schema_family: str,
+        dataset_name: str,
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Dict[str, Any]]:
+        """Fit imputation, scaling and target encodings on the training partition only."""
+        if len(df) < 4:
+            raise ValueError("At least four rows are required")
+        if label_col and label_col not in df.columns:
+            raise ValueError("Unknown target column")
+        order = np.random.default_rng(42).permutation(len(df))
+        boundary = int(len(df) * 0.8)
+        train = df.iloc[order[:boundary]].reset_index(drop=True)
+        valid = df.iloc[order[boundary:]].reset_index(drop=True)
+        x_train, y_train, bundle = cls.fit_transform(
+            train, column_types, label_col, schema_family, dataset_name
+        )
+        y_valid, _, _ = cls.extract_binary_labels(valid, label_col)
+        canonical = None
+        if bundle["derived_only"]:
+            from src.inference.feature_derivation import get_derivation_engine
+            from src.inference.feature_mapper import get_feature_mapper
+
+            mapping = get_feature_mapper().map_features(valid, column_types, schema_family=schema_family)
+            canonical = get_derivation_engine().derive_features(valid, mapping).canonical_df
+        x_valid, _, _, _ = cls.transform_similar(valid, bundle, canonical)
+        return x_train, y_train, x_valid, y_valid, bundle
 
     @classmethod
     def transform_similar(
@@ -381,25 +414,11 @@ class ExperimentTrainerService:
         if len(df) < 4:
             raise ValueError(f"Dataset '{dataset_name}' has too few rows ({len(df)}) for model training.")
 
-        X_all, y_all, schema_bundle = UniversalDatasetEncoder.fit_transform(
-            df=df,
-            column_types=profile.column_types,
-            primary_label_col=target_col or profile.primary_label_column,
-            schema_family=profile.detected_schema_family,
-            dataset_name=dataset_name,
+        X_train, y_train, X_val, y_val, schema_bundle = UniversalDatasetEncoder.prepare_split(
+            df, profile.column_types, target_col or profile.primary_label_column,
+            profile.detected_schema_family, dataset_name,
         )
-
-        n_samples, input_dim = X_all.shape
-        rng = np.random.default_rng(42)
-        perm = rng.permutation(n_samples)
-        X_all = X_all[perm]
-        y_all = y_all[perm]
-
-        split_idx = max(2, int(n_samples * 0.80))
-        X_train, X_val = X_all[:split_idx], X_all[split_idx:]
-        y_train, y_val = y_all[:split_idx], y_all[split_idx:]
-        if len(X_val) == 0:
-            X_val, y_val = X_train, y_train
+        n_samples, input_dim = len(df), X_train.shape[1]
 
         # Participating organisations (support 1 or more organisations)
         org_id_strs: List[str] = list(exp.participating_orgs or [])
@@ -573,13 +592,13 @@ class ExperimentTrainerService:
                             organisation_id=org_obj.id,
                             experiment_id=exp.id,
                             round_number=rnd,
-                            loss=round(c_loss, 5),
-                            accuracy=round(c_acc, 4),
-                            f1_score=round(c_f1, 4),
-                            precision=round(c_prec, 4),
-                            recall=round(c_rec, 4),
-                            samples_trained=len(shard),
-                            training_duration=round(time.perf_counter() - c_t0, 4),
+                            local_loss=round(c_loss, 5),
+                            local_accuracy=round(c_acc, 4),
+                            local_f1=round(c_f1, 4),
+                            local_precision=round(c_prec, 4),
+                            local_recall=round(c_rec, 4),
+                            samples_used=len(shard),
+                            training_time=round(time.perf_counter() - c_t0, 4),
                         )
                     )
 
@@ -605,10 +624,10 @@ class ExperimentTrainerService:
                 g_prec = float(precision_score(y_val_int, val_preds, zero_division=0))
                 g_rec = float(recall_score(y_val_int, val_preds, zero_division=0))
                 g_f1 = float(f1_score(y_val_int, val_preds, zero_division=0))
-                try:
-                    g_auc = float(roc_auc_score(y_val_int, val_probs)) if len(np.unique(y_val_int)) > 1 else g_acc
-                except Exception:
-                    g_auc = g_acc
+                g_auc = (
+                    float(roc_auc_score(y_val_int, val_probs))
+                    if len(np.unique(y_val_int)) > 1 else None
+                )
 
             round_row.status = "completed"
             round_row.global_loss = round(g_loss, 5)
@@ -621,16 +640,14 @@ class ExperimentTrainerService:
             exp.current_round = rnd
 
             if is_dp:
-                eps_spent = round(1.2 * np.sqrt(rnd) / max(dp_noise, 0.1), 3)
+                # The dashboard simulation has no validated privacy accountant.
                 db.add(
                     PrivacyRecord(
                         experiment_id=exp.id,
-                        round_number=rnd,
-                        epsilon_spent=eps_spent,
                         delta=float(cfg.get("dp_delta", 1e-5)),
                         noise_multiplier=dp_noise,
                         max_grad_norm=dp_clip,
-                        accountant_type="rdp",
+                        mechanism="experimental_parameter_noise",
                     )
                 )
 
@@ -639,13 +656,13 @@ class ExperimentTrainerService:
                 "precision": round(g_prec, 4),
                 "recall": round(g_rec, 4),
                 "f1": round(g_f1, 4),
-                "roc_auc": round(g_auc, 4),
+                **({"roc_auc": round(g_auc, 4)} if g_auc is not None else {}),
                 "loss": round(g_loss, 5),
             }
 
         # Save self-contained custom checkpoint bundle
         ckpt_rel_path = f"models/custom_trained/exp_{exp.id}_model.pth"
-        ckpt_abs_path = PROJECT_ROOT / ckpt_rel_path
+        ckpt_abs_path = CUSTOM_MODELS_DIR / Path(ckpt_rel_path).name
         ckpt_abs_path.parent.mkdir(parents=True, exist_ok=True)
 
         bundle_payload = {

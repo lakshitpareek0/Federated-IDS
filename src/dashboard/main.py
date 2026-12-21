@@ -577,7 +577,7 @@ async def create_experiment(exp: ExperimentCreate, db: AsyncSession = Depends(ge
         if not org:
             raise HTTPException(status_code=400, detail=f"Organisation {org_id} not found")
 
-    cfg = exp.config.model_dump()
+    cfg = exp.config.model_dump(mode="json")
     if exp.dataset_id:
         cfg["dataset_id"] = str(exp.dataset_id)
     if exp.sample_file:
@@ -739,6 +739,8 @@ async def start_experiment(exp_id: uuid.UUID, db: AsyncSession = Depends(get_db)
         })
         return exp
     except Exception as exc:
+        await db.rollback()
+        await db.refresh(exp)
         exp.status = ExperimentStatus.FAILED
         await db.commit()
         await db.refresh(exp)
@@ -1967,7 +1969,7 @@ async def get_training_history(
 # Privacy Records endpoints
 @app.get("/api/experiments/{exp_id}/privacy", response_model=List[PrivacyRecordResponse])
 async def get_privacy_records(exp_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
-    query = select(PrivacyRecord).where(PrivacyRecord.experiment_id == exp_id)
+    query = select(PrivacyRecord).where(PrivacyRecord.experiment_id == exp_id).order_by(PrivacyRecord.created_at.desc())
     result = await db.execute(query)
     return result.scalars().all()
 
