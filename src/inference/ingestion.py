@@ -80,7 +80,8 @@ class UniversalIngestionEngine:
             return "parquet", "binary", None
 
         # Read first 16 KB to detect encoding and structure
-        raw_head = path.read_bytes()[:16384]
+        with path.open("rb") as stream:
+            raw_head = stream.read(16384)
         if not raw_head.strip():
             return "empty", "utf-8", ","
 

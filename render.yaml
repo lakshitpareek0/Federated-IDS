@@ -9,10 +9,12 @@ services:
       - key: PORT
         value: 10000
       - key: CORS_ORIGINS
-        value: "*"
+        sync: false
+      - key: IDS_API_KEY
+        generateValue: true
       - key: DATABASE_URL
-        value: sqlite+aiosqlite:///./federated_ids.db
+        value: sqlite+aiosqlite:///./ids-local.db
       - key: PYTHONUNBUFFERED
         value: "1"
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeploy: false

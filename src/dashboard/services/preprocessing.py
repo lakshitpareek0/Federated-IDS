@@ -3,6 +3,7 @@ Preprocessing service for loading scaler, feature names, and label mappings.
 Loads artifacts from data/processed/ (READ-ONLY).
 """
 
+from src.dashboard.integrity import verified_bytes
 import pickle
 import json
 import numpy as np
@@ -51,7 +52,7 @@ class PreprocessingLoader:
             scaler.fit(np.zeros((2, 70)))
             self._scaler = scaler
             return
-        with open(scaler_path, "rb") as f:
+        with verified_bytes(scaler_path) as f:
             self._scaler = pickle.load(f)
         logger.info(f"Loaded scaler from {scaler_path}")
 

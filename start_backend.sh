@@ -7,4 +7,4 @@ else
     PYTHON="python3"
 fi
 export PYTHONPATH="$DIR:$PYTHONPATH"
-exec "$PYTHON" -m uvicorn src.dashboard.main:app --reload --host 0.0.0.0 --port "${PORT:-18003}"
+exec "$PYTHON" -m uvicorn src.dashboard.main:app --reload --no-proxy-headers --host 127.0.0.1 --port "${PORT:-18003}"

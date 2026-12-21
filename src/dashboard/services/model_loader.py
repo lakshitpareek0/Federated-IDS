@@ -3,6 +3,7 @@ Model loading service for existing trained models.
 Loads checkpoints from models/ directory (READ-ONLY).
 """
 
+from src.dashboard.integrity import verified_bytes
 import torch
 import torch.nn as nn
 from pathlib import Path
@@ -58,7 +59,7 @@ class ModelLoader:
         logger.info(f"Loading model {model_key} from {model_path}")
 
         # Load checkpoint (weights_only=False needed for checkpoints with numpy scalar metadata in PyTorch 2.6+)
-        checkpoint = torch.load(model_path, map_location=self.device, weights_only=False)
+        checkpoint = torch.load(verified_bytes(model_path), map_location=self.device, weights_only=False)
 
         # Determine architecture from model key or checkpoint metadata
         is_improved = (
