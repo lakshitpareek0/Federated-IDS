@@ -100,6 +100,15 @@ class TestPhase2UniversalIngestion(unittest.TestCase):
         self.assertIn("Flow ID", meta.identifier_columns)
         self.assertTrue(pd.api.types.is_numeric_dtype(df["Flow Duration"]))
 
+    def test_ndjson_preserves_valid_rows_around_malformed_line(self):
+        path = self._write_temp(
+            "flows.ndjson",
+            '{"duration": 30}\ninvalid\n{"duration": 10}\n{"duration": 20}\n',
+        )
+        frame, meta = self.engine.load_dataframe(path)
+        self.assertEqual(meta.malformed_rows_skipped, 1)
+        self.assertEqual(frame["duration"].tolist(), [30, 10, 20])
+
     def test_tsv_and_jsonl_ingestion(self):
         tsv_p = self._write_temp("sample.tsv", "Dst Port\tFlow Duration\tTotal Fwd Packets\n80\t1200\t6\n53\t400\t2\n")
         df_tsv, meta_tsv = self.engine.load_dataframe(tsv_p)

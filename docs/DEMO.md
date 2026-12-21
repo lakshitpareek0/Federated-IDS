@@ -52,3 +52,28 @@ Use port 10000 and send an Authorization header with the Bearer scheme using a t
 | CIC checks skipped | See [fixture requirements](../CONTRIBUTING.md). Do not download or upload private traces to make CI pass. |
 
 The demo persists local records under the configured database, artifacts/uploaded_datasets and artifacts/inference_results. Review and remove them privately according to your retention policy.
+
+## Malformed NDJSON
+
+Save this example as flows.ndjson and analyze it using the upload endpoint.
+
+```text
+{"duration": 30}
+invalid
+{"duration": 10}
+{"duration": 20}
+```
+
+The ingestion engine reports one skipped malformed line. The three valid durations remain in file order (30, 10, 20). Review skipped rows before comparing counts with the source.
+
+## Keyboard check
+
+After the synthetic inference run, open Detections. Tab to the details button for a record. Press Enter and read the category and severity text. Press Escape to close the dialog. Focus returns to the same record button. Switch themes and repeat.
+
+## Privacy records
+
+Select Privacy from the sidebar. The selector lists DP experiments among the latest 100 runs. Each row shows stored clipping and noise settings, target delta and any recorded accountant and epsilon. The screenshot comes from a one-round synthetic simulation using temporary storage.
+
+![Privacy history with an unavailable epsilon for a synthetic experiment](images/privacy.png)
+
+The dashboard clips batch gradients and adds parameter noise. It cannot establish a cumulative privacy budget. The separate Opacus training path uses different mechanics. Do not infer privacy guarantees from the algorithm name, a target delta or a missing epsilon.
