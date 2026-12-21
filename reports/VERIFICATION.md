@@ -1,6 +1,6 @@
 # Verification record · 21 December 2026
 
-Tested on Windows with Python 3.12.16, CPU PyTorch 2.15.0, NumPy 2.5.5, pandas 2.3.3, PyArrow 26.0.1, scikit-learn 1.9.1, Opacus 1.6.0, FastAPI 0.138.2, SQLAlchemy 2.1.9, SQLite and Node 24.18.1. Source revision 149880d. See [contributing](../CONTRIBUTING.md) to repeat the checks.
+Tested on Windows with Python 3.12.16, CPU PyTorch 2.15.0, NumPy 2.5.5, pandas 2.3.3, PyArrow 26.0.1, scikit-learn 1.9.1, Opacus 1.6.0, FastAPI 0.138.2, SQLAlchemy 2.1.9, SQLite and Node 24.18.1. Source revision 9976d11. See [contributing](../CONTRIBUTING.md) to repeat the checks.
 
 ## Outcome
 
