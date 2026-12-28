@@ -17,7 +17,7 @@ pyarrow>=16
 # Federated Learning & Privacy
 # ============================================================
 opacus>=1.4.0
-flwr>=1.7.0
+flwr>=1.47.0
 
 # ============================================================
 # Dashboard Backend (FastAPI & Database)
