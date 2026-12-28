@@ -3,7 +3,7 @@
 # ============================================================
 # Core ML & Data (Python 3.12 Compatible)
 # ============================================================
-torch>=2.6
+torch>=2.16.0
 # CPU wheels can pull an older build tool from the PyTorch index.
 setuptools>=84.2.1
 numpy>=2.0.0
